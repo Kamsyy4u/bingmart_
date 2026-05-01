@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout - BingMart</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Poppins', sans-serif; }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .gradient-bg  { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .gradient-bg-soft { background: linear-gradient(135deg, #f0f0ff 0%, #fdf2ff 100%); }
+
+        /* Step indicator */
+        .step-line { height: 2px; background: #e5e7eb; flex: 1; transition: background 0.4s; }
+        .step-line.done { background: linear-gradient(90deg, #667eea, #764ba2); }
+
+        /* Step circles */
+        .step-circle {
+            width: 2.5rem; height: 2.5rem;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 0.875rem;
+            border: 2px solid #e5e7eb;
+            background: white; color: #9ca3af;
+            transition: all 0.4s;
+            position: relative; z-index: 1;
+        }
+        .step-circle.active {
+            border-color: #667eea;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 0 0 4px rgba(102,126,234,0.2);
+        }
+        .step-circle.done {
+            border-color: #667eea;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        /* Page transitions */
+        .checkout-step { display: none; animation: fadeSlide 0.35s ease forwards; }
+        .checkout-step.active { display: block; }
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateX(20px); }
+            to   { opacity: 1; transform: translateX(0); }
+        }
+
+        /* Input focus */
+        .form-input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 0.75rem;
+            outline: none;
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.875rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            background: white;
+        }
+        .form-input:focus { border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,0.15); }
+        .form-label { font-size: 0.8rem; font-weight: 600; color: #374151; margin-bottom: 0.4rem; display: block; }
+
+        /* Radio card */
+        .radio-card { border: 2px solid #e5e7eb; border-radius: 1rem; padding: 1rem; cursor: pointer; transition: all 0.2s; }
+        .radio-card:hover { border-color: #667eea; background: #f8f7ff; }
+        .radio-card.selected { border-color: #667eea; background: #f3f2ff; }
+        .radio-card.selected .radio-dot { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-color: #667eea; }
+        .radio-dot { width: 1.2rem; height: 1.2rem; border-radius: 50%; border: 2px solid #d1d5db; transition: all 0.2s; flex-shrink: 0; }
+
+        /* Quantity controls */
+        .qty-btn { width: 1.75rem; height: 1.75rem; border-radius: 50%; border: 1.5px solid #e5e7eb; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; }
+        .qty-btn:hover { border-color: #667eea; color: #667eea; }
+
+        /* Confirm animation */
+        @keyframes popIn {
+            0%   { transform: scale(0.5); opacity: 0; }
+            70%  { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .pop-in { animation: popIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+
+        @keyframes checkDraw {
+            from { stroke-dashoffset: 60; }
+            to   { stroke-dashoffset: 0; }
+        }
+        .check-path { stroke-dasharray: 60; stroke-dashoffset: 60; animation: checkDraw 0.5s ease 0.4s forwards; }
+
+        /* Pulse ring */
+        @keyframes pulseRing {
+            0%   { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(102,126,234,0.4); }
+            70%  { transform: scale(1);    box-shadow: 0 0 0 15px rgba(102,126,234,0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(102,126,234,0); }
+        }
+        .pulse-ring { animation: pulseRing 2s ease-in-out infinite; }
+
+        /* Shimmer for loading state */
+        .shimmer { background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%); background-size: 200% 100%; }
+
+        select.form-input { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 1rem center; padding-right: 2.5rem; }
+
+        /* ── BINGMART ANIMATION SYSTEM (checkout) ────────────────────────── */
+        body { opacity: 0; }
+        body.loaded { opacity: 1; transition: opacity 0.5s ease; }
+
+        nav { transition: box-shadow 0.3s ease; }
+        nav.scrolled { box-shadow: 0 4px 30px rgba(102,126,234,0.18) !important; }
+
+        #scroll-progress { position:fixed;top:0;left:0;z-index:200;height:3px;width:0%;
+            background:linear-gradient(90deg,#667eea,#f5576c,#764ba2);
+            transition:width 0.1s linear;pointer-events:none; }
+
+        /* Step indicator pulse on active */
+        .step-circle.active {
+            animation: stepPulse 2s ease-in-out infinite;
+        }
+        @keyframes stepPulse {
+            0%,100% { box-shadow: 0 0 0 4px rgba(102,126,234,0.2); }
+            50%      { box-shadow: 0 0 0 8px rgba(102,126,234,0.08); }
+        }
+
+        /* Step line animated fill */
+        .step-line { transition: background 0.6s ease !important; }
+
+        /* Card entrance */
+        .card-enter {
+            opacity: 0; transform: translateY(24px);
+            animation: cardIn 0.55s cubic-bezier(0.22,1,0.36,1) forwards;
+        }
+        @keyframes cardIn { to { opacity:1; transform:translateY(0); } }
+        .card-enter-d1 { animation-delay: 0.08s; }
+        .card-enter-d2 { animation-delay: 0.16s; }
+        .card-enter-d3 { animation-delay: 0.24s; }
+        .card-enter-d4 { animation-delay: 0.32s; }
+
+        /* Cart item row slide-in */
+        @keyframes itemSlide {
+            from { opacity:0; transform:translateX(-16px); }
+            to   { opacity:1; transform:translateX(0); }
+        }
+        .item-row { animation: itemSlide 0.4s cubic-bezier(0.22,1,0.36,1) forwards; opacity:0; }
+
+        /* Remove item shake then fade */
+        @keyframes itemRemove {
+            0%   { transform:translateX(0);   opacity:1; }
+            25%  { transform:translateX(8px);  }
+            50%  { transform:translateX(-6px); }
+            75%  { transform:translateX(4px);  }
+            100% { transform:translateX(0);   opacity:0; height:0; margin:0; padding:0; }
+        }
+        .item-removing { animation: itemRemove 0.4s ease forwards; overflow:hidden; }
+
+        /* Qty button spring */
+        .qty-btn { transition: transform 0.18s cubic-bezier(0.34,1.56,0.64,1), border-color 0.2s ease, color 0.2s ease !important; }
+        .qty-btn:active { transform: scale(0.82) !important; }
+
+        /* Radio card spring select */
+        .radio-card { transition: border-color 0.25s ease, background 0.25s ease, transform 0.2s cubic-bezier(0.34,1.56,0.64,1) !important; }
+        .radio-card:hover { transform: translateY(-2px); }
+        .radio-card.selected { transform: scale(1.01); }
+        .radio-dot { transition: background 0.25s ease, border-color 0.25s ease, transform 0.2s cubic-bezier(0.34,1.56,0.64,1) !important; }
+        .radio-card.selected .radio-dot { transform: scale(1.15); }
+
+        /* Form input glow */
+        .form-input { transition: border-color 0.2s ease, box-shadow 0.3s ease, transform 0.15s ease !important; }
+        .form-input:focus { transform: scale(1.005); }
+
+        /* Error shake */
+        @keyframes errorShake {
+            0%,100% { transform:translateX(0); }
+            20%     { transform:translateX(-6px); }
+            40%     { transform:translateX(6px); }
+            60%     { transform:translateX(-4px); }
+            80%     { transform:translateX(4px); }
+        }
+        .input-error { animation: errorShake 0.4s ease; border-color: #ef4444 !important; }
+
+        /* Button shimmer */
+        .btn-shimmer { position:relative; overflow:hidden; }
+        .btn-shimmer::after { content:'';position:absolute;inset:0;
+            background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,0.28) 50%,transparent 60%);
+            transform:translateX(-100%);transition:transform 0.55s ease; }
+        .btn-shimmer:hover::after { transform:translateX(100%); }
+
+        /* Ripple */
+        .ripple-btn { position:relative; overflow:hidden; }
+        .ripple-btn .ripple { position:absolute;border-radius:50%;background:rgba(255,255,255,0.32);
+            transform:scale(0);animation:rippleAnim 0.6s linear;pointer-events:none; }
+        @keyframes rippleAnim { to { transform:scale(4);opacity:0; } }
+
+        /* Summary total pulse on change */
+        @keyframes totalPop {
+            0%   { transform:scale(1); }
+            40%  { transform:scale(1.12); color:#667eea; }
+            100% { transform:scale(1); }
+        }
+        .total-pop { animation: totalPop 0.35s cubic-bezier(0.34,1.56,0.64,1); }
+
+        /* Promo success bounce */
+        @keyframes promoSuccess {
+            0%   { transform:scale(0.85); opacity:0; }
+            60%  { transform:scale(1.08); }
+            100% { transform:scale(1); opacity:1; }
+        }
+        .promo-success { animation: promoSuccess 0.4s cubic-bezier(0.34,1.56,0.64,1) forwards; }
+
+        /* Trust badge hover lift */
+        .trust-badge { transition: transform 0.2s cubic-bezier(0.34,1.56,0.64,1); cursor:default; }
+        .trust-badge:hover { transform: translateY(-4px) scale(1.05); }
+
+        /* Confirmation page entrance */
+        .confirm-header { opacity:0; transform:translateY(20px); animation:cardIn 0.6s cubic-bezier(0.22,1,0.36,1) 0.5s forwards; }
+        .confirm-card   { opacity:0; transform:translateY(20px); animation:cardIn 0.6s cubic-bezier(0.22,1,0.36,1) 0.7s forwards; }
+        .confirm-next   { opacity:0; transform:translateY(20px); animation:cardIn 0.6s cubic-bezier(0.22,1,0.36,1) 0.85s forwards; }
+        .confirm-btns   { opacity:0; transform:translateY(16px); animation:cardIn 0.5s cubic-bezier(0.22,1,0.36,1) 1.0s forwards; }
+
+        /* Confetti burst on order placed */
+        .confetti-piece {
+            position:fixed; width:8px; height:8px; border-radius:2px;
+            animation: confettiFall 1.2s ease-in forwards;
+            pointer-events:none; z-index:999;
+        }
+        @keyframes confettiFall {
+            0%   { transform:translateY(-20px) rotate(0deg); opacity:1; }
+            100% { transform:translateY(100vh)  rotate(720deg); opacity:0; }
+        }
+
+        /* Checkout step slide transition */
+        .checkout-step.active { animation: stepSlide 0.4s cubic-bezier(0.22,1,0.36,1) forwards !important; }
+        @keyframes stepSlide {
+            from { opacity:0; transform:translateX(28px); }
+            to   { opacity:1; transform:translateX(0); }
+        }
+
+        /* Sticky summary highlight on change */
+        @keyframes summaryFlash {
+            0%   { background: rgba(102,126,234,0.06); }
+            100% { background: white; }
+        }
+        .summary-flash { animation: summaryFlash 0.6s ease; }
+
+        footer a { transition:color 0.2s ease,transform 0.2s ease;display:inline-block; }
+        footer a:hover { transform:translateX(3px); }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div id="scroll-progress"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed w-full z-50 bg-white/90 backdrop-blur-md shadow-sm border-b border-purple-100">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <a href="index.html" class="flex items-center gap-2">
+                    <div class="w-9 h-9 gradient-bg rounded-xl flex items-center justify-center text-white">
+                        <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+                    </div>
+                    <span class="text-xl font-bold gradient-text">BingMart</span>
+                </a>
+                <div class="flex items-center gap-2 text-sm text-gray-500">
+                    <i data-lucide="lock" class="w-4 h-4 text-green-500"></i>
+                    Secure Checkout
+                </div>
+                <a href="index.html" class="nav-link text-sm text-gray-500 hover:text-purple-600 transition flex items-center gap-1">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to Shop
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main -->
+    <main class="pt-24 pb-16 px-4">
+        <div class="max-w-4xl mx-auto">
+
+            <!-- Step Indicator -->
+            <div class="mb-10">
+                <div class="flex items-center justify-center gap-0">
+                    <!-- Step 1 -->
+                    <div class="flex flex-col items-center gap-1.5">
+                        <div id="circle-1" class="step-circle active">1</div>
+                        <span id="label-1" class="text-xs font-semibold text-purple-600 whitespace-nowrap">Your Cart</span>
+                    </div>
+                    <div id="line-1" class="step-line mx-2 mt-0 mb-5 w-16 sm:w-24"></div>
+                    <!-- Step 2 -->
+                    <div class="flex flex-col items-center gap-1.5">
+                        <div id="circle-2" class="step-circle">2</div>
+                        <span id="label-2" class="text-xs font-semibold text-gray-400 whitespace-nowrap">Delivery</span>
+                    </div>
+                    <div id="line-2" class="step-line mx-2 mt-0 mb-5 w-16 sm:w-24"></div>
+                    <!-- Step 3 -->
+                    <div class="flex flex-col items-center gap-1.5">
+                        <div id="circle-3" class="step-circle">3</div>
+                        <span id="label-3" class="text-xs font-semibold text-gray-400 whitespace-nowrap">Confirmation</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ─── STEP 1: CART REVIEW ─────────────────────────────────── -->
+            <div id="step-1" class="checkout-step active">
+                <div class="flex flex-col lg:flex-row gap-6">
+
+                    <!-- Left: Cart Items -->
+                    <div class="flex-1 space-y-4">
+                        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                            <h2 class="text-xl font-bold text-gray-900 mb-5 flex items-center gap-2">
+                                <i data-lucide="shopping-cart" class="w-5 h-5 text-purple-600"></i>
+                                Your Cart
+                                <span class="ml-auto text-sm font-normal text-gray-400" id="item-count-label">3 items</span>
+                            </h2>
+                            <div id="cart-list" class="space-y-4 divide-y divide-gray-50"></div>
+                        </div>
+
+                        <!-- Promo Code -->
+                        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                            <h3 class="text-sm font-bold text-gray-700 mb-3 flex items-center gap-2">
+                                <i data-lucide="tag" class="w-4 h-4 text-purple-500"></i> Promo Code
+                            </h3>
+                            <div class="flex gap-2">
+                                <input type="text" id="promo-input" placeholder="Enter code (try STUDENT10)" class="form-input flex-1">
+                                <button onclick="applyPromo()" class="gradient-bg text-white px-5 py-2 rounded-xl font-semibold text-sm hover:shadow-md transition whitespace-nowrap">Apply</button>
+                            </div>
+                            <p id="promo-msg" class="text-xs mt-2 hidden"></p>
+                        </div>
+                    </div>
+
+                    <!-- Right: Order Summary -->
+                    <div class="lg:w-80 space-y-4">
+                        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sticky top-24">
+                            <h3 class="text-lg font-bold text-gray-900 mb-5">Order Summary</h3>
+                            <div class="space-y-3 text-sm">
+                                <div class="flex justify-between text-gray-600"><span>Subtotal</span><span id="s1-subtotal">₦0</span></div>
+                                <div class="flex justify-between text-gray-600"><span>Student Discount (10%)</span><span class="text-green-600" id="s1-discount">-₦0</span></div>
+                                <div id="promo-row" class="hidden flex justify-between text-green-600"><span>Promo (STUDENT10)</span><span id="s1-promo">-₦0</span></div>
+                                <div class="flex justify-between text-gray-600"><span>Delivery Fee</span><span id="s1-delivery" class="text-green-600">Free</span></div>
+                            </div>
+                            <div class="border-t border-gray-100 mt-4 pt-4 flex justify-between font-bold text-gray-900 text-lg">
+                                <span>Total</span>
+                                <span id="s1-total" class="gradient-text">₦0</span>
+                            </div>
+                            <button onclick="goToStep(2)" id="proceed-btn"
+                                class="ripple-btn btn-shimmer w-full mt-5 gradient-bg text-white py-3.5 rounded-xl font-bold text-base hover:shadow-lg transition flex items-center justify-center gap-2">
+                                Proceed to Delivery <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                            </button>
+                            <a href="marketplace.html" class="block text-center text-sm text-purple-600 font-semibold mt-3 hover:underline">
+                                ← Continue Shopping
+                            </a>
+                            <!-- Trust badges -->
+                            <div class="mt-5 pt-4 border-t border-gray-100 grid grid-cols-3 gap-2 text-center">
+                                <div class="text-xs text-gray-500">
+                                    <i data-lucide="shield-check" class="w-5 h-5 mx-auto mb-1 text-green-500"></i>
+                                    Secure
+                                </div>
+                                <div class="text-xs text-gray-500">
+                                    <i data-lucide="refresh-ccw" class="w-5 h-5 mx-auto mb-1 text-blue-500"></i>
+                                    Easy Returns
+                                </div>
+                                <div class="text-xs text-gray-500">
+                                    <i data-lucide="star" class="w-5 h-5 mx-auto mb-1 text-yellow-500"></i>
+                                    4.9 Rated
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ─── STEP 2: DELIVERY DETAILS ───────────────────────────── -->
+            <div id="step-2" class="checkout-step">
+                <div class="flex flex-col lg:flex-row gap-6">
+
+                    <!-- Left: Form -->
+                    <div class="flex-1 space-y-5">
+
+                        <!-- Contact Info -->
+                        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                            <h2 class="text-lg font-bold text-gray-900 mb-5 flex items-center gap-2">
+                                <i data-lucide="user" class="w-5 h-5 text-purple-600"></i>
+                                Contact Information
+                            </h2>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="form-label">First Name *</label>
+                                    <input type="text" id="fname" class="form-input" placeholder="e.g. Kamsy">
+                                    <p class="text-red-500 text-xs mt-1 hidden" id="err-fname">Required</p>
+                                </div>
+                                <div>
+                                    <label class="form-label">Last Name *</label>
+                                    <input type="text" id="lname" class="form-input" placeholder="e.g. Robert">
+                                    <p class="text-red-500 text-xs mt-1 hidden" id="err-lname">Required</p>
+                                </div>
+                                <div>
+                                    <label class="form-label">Email Address *</label>
+                                    <input type="email" id="email" class="form-input" placeholder="your@university.edu">
+                                    <p class="text-red-500 text-xs mt-1 hidden" id="err-email">Enter a valid email</p>
+                                </div>
+                                <div>
+                                    <label class="form-label">Phone Number *</label>
+                                    <input type="tel" id="phone" class="form-input" placeholder="+234 xxx xxx xxxx">
+                                    <p class="text-red-500 text-xs mt-1 hidden" id="err-phone">Required</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Delivery Method -->
+                        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                            <h2 class="text-lg font-bold text-gray-900 mb-5 flex items-center gap-2">
+                                <i data-lucide="map-pin" class="w-5 h-5 text-purple-600"></i>
+                                Delivery Method
+                            </h2>
+                            <div class="space-y-3" id="delivery-options">
+                                <div class="radio-card selected flex items-start gap-3" onclick="selectDelivery(this, 'pickup', 0)">
+                                    <div class="radio-dot mt-0.5" style="background:linear-gradient(135deg,#667eea,#764ba2);border-color:#667eea"></div>
+                                    <div class="flex-1">
+                                        <div class="flex justify-between">
+                                            <p class="font-semibold text-gray-900 text-sm">Campus Pickup</p>
+                                            <span class="text-green-600 font-bold text-sm">Free</span>
+                                        </div>
+                                        <p class="text-xs text-gray-500 mt-0.5">Collect from vendor's campus location. Ready in 1–2 hrs.</p>
+                                    </div>
+                                </div>
+                                <div class="radio-card flex items-start gap-3" onclick="selectDelivery(this, 'hostel', 300)">
+                                    <div class="radio-dot mt-0.5"></div>
+                                    <div class="flex-1">
+                                        <div class="flex justify-between">
+                                            <p class="font-semibold text-gray-900 text-sm">Hostel Delivery</p>
+                                            <span class="text-gray-700 font-bold text-sm">₦300</span>
+                                        </div>
+                                        <p class="text-xs text-gray-500 mt-0.5">Delivered to your hostel room. 2–4 hrs delivery window.</p>
+                                    </div>
+                                </div>
+                                <div class="radio-card flex items-start gap-3" onclick="selectDelivery(this, 'express', 700)">
+                                    <div class="radio-dot mt-0.5"></div>
+                                    <div class="flex-1">
+                                        <div class="flex justify-between">
+                                            <p class="font-semibold text-gray-900 text-sm">Express Delivery</p>
+                                            <span class="text-gray-700 font-bold text-sm">₦700</span>
+                                        </div>
+                                        <p class="text-xs text-gray-500 mt-0.5">Priority delivery within 45 minutes. Available 8am–8pm.</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Pickup / Delivery address -->
+                            <div id="address-section" class="mt-5 hidden">
+                                <label class="form-label">Hostel Block / Room Number *</label>
+                                <input type="text" id="address" class="form-input" placeholder="e.g. Block C, Room 204">
+                                <p class="text-red-500 text-xs mt-1 hidden" id="err-address">Required for delivery</p>
+                            </div>
+                        </div>
+
+                        <!-- Payment Method -->
+                        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                            <h2 class="text-lg font-bold text-gray-900 mb-5 flex items-center gap-2">
+                                <i data-lucide="credit-card" class="w-5 h-5 text-purple-600"></i>
+                                Payment Method
+                            </h2>
+                            <div class="space-y-3">
+                                <div class="radio-card selected flex items-start gap-3" onclick="selectPayment(this, 'transfer')">
+                                    <div class="radio-dot mt-0.5" style="background:linear-gradient(135deg,#667eea,#764ba2);border-color:#667eea"></div>
+                                    <div>
+                                        <p class="font-semibold text-gray-900 text-sm">Bank Transfer</p>
+                                        <p class="text-xs text-gray-500 mt-0.5">Transfer directly to vendor's account. Most popular.</p>
+                                    </div>
+                                </div>
+                                <div class="radio-card flex items-start gap-3" onclick="selectPayment(this, 'cash')">
+                                    <div class="radio-dot mt-0.5"></div>
+                                    <div>
+                                        <p class="font-semibold text-gray-900 text-sm">Pay on Pickup / Delivery</p>
+                                        <p class="text-xs text-gray-500 mt-0.5">Pay in cash when you receive your order.</p>
+                                    </div>
+                                </div>
+                                <div class="radio-card flex items-start gap-3" onclick="selectPayment(this, 'wallet')">
+                                    <div class="radio-dot mt-0.5"></div>
+                                    <div>
+                                        <p class="font-semibold text-gray-900 text-sm">BingMart Wallet</p>
+                                        <p class="text-xs text-gray-500 mt-0.5">Use your campus wallet balance. Balance: ₦12,500</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Order Notes -->
+                        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                            <h2 class="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+                                <i data-lucide="message-square" class="w-5 h-5 text-purple-600"></i>
+                                Order Notes <span class="text-gray-400 font-normal text-sm">(optional)</span>
+                            </h2>
+                            <textarea id="notes" class="form-input resize-none" rows="3" placeholder="Any special instructions for your vendors..."></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Right: Summary -->
+                    <div class="lg:w-80">
+                        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sticky top-24">
+                            <h3 class="text-lg font-bold text-gray-900 mb-4">Order Summary</h3>
+                            <div id="s2-items" class="space-y-3 mb-4 max-h-48 overflow-y-auto pr-1"></div>
+                            <div class="space-y-2 text-sm border-t pt-4">
+                                <div class="flex justify-between text-gray-600"><span>Subtotal</span><span id="s2-subtotal">₦0</span></div>
+                                <div class="flex justify-between text-gray-600"><span>Discount</span><span class="text-green-600" id="s2-discount">-₦0</span></div>
+                                <div class="flex justify-between text-gray-600"><span>Delivery</span><span id="s2-delivery">Free</span></div>
+                            </div>
+                            <div class="border-t mt-3 pt-3 flex justify-between font-bold text-gray-900 text-lg">
+                                <span>Total</span>
+                                <span id="s2-total" class="gradient-text">₦0</span>
+                            </div>
+                            <button onclick="placeOrder()"
+                                class="ripple-btn btn-shimmer w-full mt-5 gradient-bg text-white py-3.5 rounded-xl font-bold text-base hover:shadow-lg transition flex items-center justify-center gap-2">
+                                <i data-lucide="check-circle" class="w-5 h-5"></i> Place Order
+                            </button>
+                            <button onclick="goToStep(1)" class="w-full mt-2 text-sm text-gray-500 hover:text-purple-600 transition py-2 font-medium">
+                                ← Back to Cart
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ─── STEP 3: CONFIRMATION ────────────────────────────────── -->
+            <div id="step-3" class="checkout-step">
+                <div class="max-w-2xl mx-auto text-center">
+
+                    <!-- Success Icon -->
+                    <div class="flex justify-center mb-6">
+                        <div class="w-28 h-28 rounded-full gradient-bg flex items-center justify-center pop-in pulse-ring">
+                            <svg width="56" height="56" viewBox="0 0 56 56" fill="none">
+                                <path class="check-path" d="M14 28L24 38L42 20" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <h1 class="text-3xl md:text-4xl font-extrabold text-gray-900 mb-2">Order Placed! 🎉</h1>
+                    <p class="text-gray-500 text-lg mb-1">Thank you for supporting student entrepreneurs.</p>
+                    <p class="text-purple-600 font-semibold text-sm mb-8" id="confirm-email-line">A confirmation has been sent to your email.</p>
+
+                    <!-- Order Card -->
+                    <div class="bg-white rounded-3xl shadow-md border border-gray-100 p-6 text-left mb-6">
+                        <div class="flex justify-between items-center mb-5">
+                            <div>
+                                <p class="text-xs text-gray-400 font-medium uppercase tracking-wider">Order Number</p>
+                                <p class="text-xl font-bold text-gray-900" id="order-number">#BM-000000</p>
+                            </div>
+                            <span class="bg-green-100 text-green-700 text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1">
+                                <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Confirmed
+                            </span>
+                        </div>
+
+                        <!-- Items -->
+                        <div id="confirm-items" class="space-y-3 divide-y divide-gray-50 mb-5"></div>
+
+                        <!-- Details Grid -->
+                        <div class="grid grid-cols-2 gap-4 bg-gray-50 rounded-2xl p-4 text-sm">
+                            <div>
+                                <p class="text-xs text-gray-400 font-medium mb-0.5">Delivery Method</p>
+                                <p class="font-semibold text-gray-800" id="confirm-delivery">Campus Pickup</p>
+                            </div>
+                            <div>
+                                <p class="text-xs text-gray-400 font-medium mb-0.5">Payment</p>
+                                <p class="font-semibold text-gray-800" id="confirm-payment">Bank Transfer</p>
+                            </div>
+                            <div>
+                                <p class="text-xs text-gray-400 font-medium mb-0.5">Estimated Time</p>
+                                <p class="font-semibold text-gray-800" id="confirm-eta">1–2 hours</p>
+                            </div>
+                            <div>
+                                <p class="text-xs text-gray-400 font-medium mb-0.5">Total Paid</p>
+                                <p class="font-bold text-purple-600 text-base" id="confirm-total">₦0</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Vendor Contact -->
+                    <div class="bg-gradient-to-r from-purple-50 to-pink-50 rounded-2xl border border-purple-100 p-5 mb-6 text-left">
+                        <p class="text-sm font-bold text-gray-800 mb-1 flex items-center gap-2">
+                            <i data-lucide="info" class="w-4 h-4 text-purple-500"></i>
+                            What happens next?
+                        </p>
+                        <ul class="text-sm text-gray-600 space-y-1.5 mt-2">
+                            <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-green-500 flex-shrink-0"></i> Your vendor has been notified and will prepare your order.</li>
+                            <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-green-500 flex-shrink-0"></i> You'll get a WhatsApp/SMS update when it's ready.</li>
+                            <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-green-500 flex-shrink-0"></i> Rate your experience after delivery to help other students.</li>
+                        </ul>
+                    </div>
+
+                    <!-- CTA Buttons -->
+                    <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                        <a href="marketplace.html"
+                            class="ripple-btn btn-shimmer gradient-bg text-white px-8 py-3.5 rounded-full font-bold text-sm hover:shadow-lg transition flex items-center justify-center gap-2">
+                            <i data-lucide="shopping-bag" class="w-4 h-4"></i> Continue Shopping
+                        </a>
+                        <button onclick="window.print()"
+                            class="bg-white border-2 border-purple-200 text-purple-700 px-8 py-3.5 rounded-full font-bold text-sm hover:shadow-md hover:border-purple-400 transition flex items-center justify-center gap-2">
+                            <i data-lucide="printer" class="w-4 h-4"></i> Print Receipt
+                        </button>
+                    </div>
+
+                    <!-- Support -->
+                    <p class="text-xs text-gray-400 mt-8">
+                        Need help? Contact us at <a href="mailto:support@bingmart.edu" class="text-purple-600 hover:underline">support@bingmart.edu</a> or call <span class="font-medium">+234 903 675 0715</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        lucide.createIcons();
+
+        // ─── STATE ────────────────────────────────────────────────────────────────
+        let currentStep    = 1;
+        let deliveryFee    = 0;
+        let deliveryMethod = 'pickup';
+        let paymentMethod  = 'transfer';
+        let promoApplied   = false;
+
+        const deliveryLabels = { pickup: 'Campus Pickup', hostel: 'Hostel Delivery', express: 'Express Delivery' };
+        const deliveryETAs   = { pickup: '1–2 hours', hostel: '2–4 hours', express: '~45 minutes' };
+        const paymentLabels  = { transfer: 'Bank Transfer', cash: 'Pay on Pickup/Delivery', wallet: 'BingMart Wallet' };
+
+        // ─── DEMO CART DATA ───────────────────────────────────────────────────────
+        // ── Load real cart from localStorage (shared with all BingMart pages) ──
+        function loadCart() {
+            try { const s = localStorage.getItem('bingmart_cart'); return s ? JSON.parse(s) : []; } catch(e) { return []; }
+        }
+        function saveCart() {
+            try { localStorage.setItem('bingmart_cart', JSON.stringify(cart)); } catch(e) {}
+        }
+        function clearCart() {
+            try { localStorage.removeItem('bingmart_cart'); } catch(e) {}
+        }
+        let cart = loadCart();
+
+        // ─── CALCULATIONS ─────────────────────────────────────────────────────────
+        function getSubtotal()  { return cart.reduce((s, i) => s + i.price * i.quantity, 0); }
+        function getDiscount()  { return Math.floor(getSubtotal() * 0.1); }
+        function getPromoAmt()  { return promoApplied ? Math.floor(getSubtotal() * 0.05) : 0; }
+        function getTotal()     { return getSubtotal() - getDiscount() - getPromoAmt() + deliveryFee; }
+        function fmt(n)         { return '₦' + n.toLocaleString(); }
+
+        // ─── RENDER STEP 1 CART ───────────────────────────────────────────────────
+        function renderCart() {
+            const list = document.getElementById('cart-list');
+            if (cart.length === 0) {
+                list.innerHTML = `<div class="text-center py-10 text-gray-400">
+                    <i data-lucide="shopping-cart" class="w-12 h-12 mx-auto mb-3 text-gray-200"></i>
+                    <p>Your cart is empty.</p>
+                    <a href="marketplace.html" class="text-purple-600 font-semibold text-sm mt-2 block hover:underline">Shop now</a>
+                </div>`;
+                document.getElementById('proceed-btn').disabled = true;
+                document.getElementById('proceed-btn').classList.add('opacity-50', 'cursor-not-allowed');
+                lucide.createIcons(); return;
+            }
+
+            list.innerHTML = cart.map(item => `
+                <div class="flex gap-4 pt-4 first:pt-0">
+                    <img src="${item.image}" alt="${item.name}" class="w-20 h-20 rounded-xl object-cover flex-shrink-0">
+                    <div class="flex-1 min-w-0">
+                        <p class="font-semibold text-gray-900 text-sm leading-tight truncate">${item.name}</p>
+                        <p class="text-xs text-gray-400 mt-0.5">by ${item.vendor}</p>
+                        <div class="flex items-center justify-between mt-2">
+                            <div class="flex items-center gap-2">
+                                <button class="qty-btn" onclick="changeQty(${item.id}, -1)">
+                                    <i data-lucide="minus" class="w-3 h-3"></i>
+                                </button>
+                                <span class="text-sm font-bold w-5 text-center">${item.quantity}</span>
+                                <button class="qty-btn" onclick="changeQty(${item.id}, 1)">
+                                    <i data-lucide="plus" class="w-3 h-3"></i>
+                                </button>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <span class="font-bold text-gray-900">${fmt(item.price * item.quantity)}</span>
+                                <button onclick="removeItem(${item.id})" class="text-gray-300 hover:text-red-400 transition">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>`).join('');
+
+            document.getElementById('item-count-label').textContent = `${cart.reduce((s,i)=>s+i.quantity,0)} item${cart.reduce((s,i)=>s+i.quantity,0)!==1?'s':''}`;
+            updateSummary();
+            lucide.createIcons();
+        }
+
+        function changeQty(id, delta) {
+            const item = cart.find(i => i.id === id);
+            if (item) {
+                item.quantity = Math.max(1, item.quantity + delta);
+                saveCart();
+                renderCart();
+            }
+        }
+
+        function removeItem(id) {
+            cart = cart.filter(i => i.id !== id);
+            saveCart();
+            renderCart();
+        }
+
+        function updateSummary() {
+            const sub      = getSubtotal();
+            const disc     = getDiscount();
+            const promo    = getPromoAmt();
+            const total    = getTotal();
+            const delLabel = deliveryFee === 0 ? 'Free' : fmt(deliveryFee);
+
+            // Step 1
+            document.getElementById('s1-subtotal').textContent = fmt(sub);
+            document.getElementById('s1-discount').textContent = '-' + fmt(disc);
+            document.getElementById('s1-delivery').textContent = delLabel;
+            document.getElementById('s1-delivery').className   = deliveryFee === 0 ? 'text-green-600' : 'text-gray-700';
+            document.getElementById('s1-total').textContent    = fmt(total);
+            if (promoApplied) {
+                document.getElementById('promo-row').classList.remove('hidden');
+                document.getElementById('promo-row').classList.add('flex');
+                document.getElementById('s1-promo').textContent = '-' + fmt(promo);
+            }
+
+            // Step 2
+            const s2items = document.getElementById('s2-items');
+            s2items.innerHTML = cart.map(i => `
+                <div class="flex justify-between items-center text-sm">
+                    <span class="text-gray-600 truncate mr-2">${i.name} <span class="text-gray-400">×${i.quantity}</span></span>
+                    <span class="font-semibold text-gray-900 flex-shrink-0">${fmt(i.price * i.quantity)}</span>
+                </div>`).join('');
+            document.getElementById('s2-subtotal').textContent = fmt(sub);
+            document.getElementById('s2-discount').textContent = '-' + fmt(disc);
+            document.getElementById('s2-delivery').textContent = delLabel;
+            document.getElementById('s2-total').textContent    = fmt(total);
+        }
+
+        // ─── PROMO CODE ───────────────────────────────────────────────────────────
+        function applyPromo() {
+            const code = document.getElementById('promo-input').value.trim().toUpperCase();
+            const msg  = document.getElementById('promo-msg');
+            msg.classList.remove('hidden');
+            if (code === 'STUDENT10') {
+                promoApplied = true;
+                msg.textContent = '✓ Extra 5% promo discount applied!';
+                msg.className = 'text-xs mt-2 text-green-600 font-semibold';
+            } else {
+                msg.textContent = '✗ Invalid promo code.';
+                msg.className = 'text-xs mt-2 text-red-500';
+            }
+            updateSummary();
+        }
+
+        // ─── DELIVERY & PAYMENT SELECTORS ─────────────────────────────────────────
+        function selectDelivery(el, method, fee) {
+            deliveryMethod = method;
+            deliveryFee    = fee;
+            document.querySelectorAll('#delivery-options .radio-card').forEach(c => {
+                c.classList.remove('selected');
+                c.querySelector('.radio-dot').removeAttribute('style');
+            });
+            el.classList.add('selected');
+            el.querySelector('.radio-dot').style.cssText = 'background:linear-gradient(135deg,#667eea,#764ba2);border-color:#667eea';
+            const addrSection = document.getElementById('address-section');
+            if (method !== 'pickup') { addrSection.classList.remove('hidden'); } else { addrSection.classList.add('hidden'); }
+            updateSummary();
+        }
+
+        function selectPayment(el, method) {
+            paymentMethod = method;
+            document.querySelectorAll('.bg-white .radio-card').forEach(c => {
+                if (c.closest('#delivery-options')) return;
+                c.classList.remove('selected');
+                c.querySelector('.radio-dot').removeAttribute('style');
+            });
+            el.classList.add('selected');
+            el.querySelector('.radio-dot').style.cssText = 'background:linear-gradient(135deg,#667eea,#764ba2);border-color:#667eea';
+        }
+
+        // ─── STEP NAVIGATION ──────────────────────────────────────────────────────
+        function goToStep(n) {
+            if (n === 2 && cart.length === 0) { alert('Your cart is empty!'); return; }
+
+            // Hide current, show target
+            document.getElementById(`step-${currentStep}`).classList.remove('active');
+            document.getElementById(`step-${n}`).classList.add('active');
+
+            // Update step indicator
+            for (let i = 1; i <= 3; i++) {
+                const circle = document.getElementById(`circle-${i}`);
+                const label  = document.getElementById(`label-${i}`);
+                circle.classList.remove('active', 'done');
+                label.className = `text-xs font-semibold whitespace-nowrap ${i === n ? 'text-purple-600' : 'text-gray-400'}`;
+                if (i < n)      { circle.classList.add('done');   circle.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>'; }
+                else if (i===n) { circle.classList.add('active'); circle.textContent = i; }
+                else            { circle.textContent = i; }
+            }
+            for (let i = 1; i <= 2; i++) {
+                document.getElementById(`line-${i}`).classList.toggle('done', i < n);
+            }
+
+            currentStep = n;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            lucide.createIcons();
+        }
+
+        // ─── FORM VALIDATION & ORDER PLACEMENT ───────────────────────────────────
+        function placeOrder() {
+            // Validate
+            let valid = true;
+            const required = [
+                { id: 'fname',  err: 'err-fname',   check: v => v.trim().length > 0 },
+                { id: 'lname',  err: 'err-lname',   check: v => v.trim().length > 0 },
+                { id: 'email',  err: 'err-email',   check: v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) },
+                { id: 'phone',  err: 'err-phone',   check: v => v.trim().length > 0 },
+            ];
+            if (deliveryMethod !== 'pickup') {
+                required.push({ id: 'address', err: 'err-address', check: v => v.trim().length > 0 });
+            }
+
+            required.forEach(({ id, err, check }) => {
+                const input  = document.getElementById(id);
+                const errEl  = document.getElementById(err);
+                if (!check(input.value)) {
+                    input.style.borderColor = '#ef4444';
+                    errEl.classList.remove('hidden');
+                    valid = false;
+                } else {
+                    input.style.borderColor = '';
+                    errEl.classList.add('hidden');
+                }
+            });
+            if (!valid) return;
+
+            // Build confirmation data
+            const fname = document.getElementById('fname').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const orderNum = '#BM-' + Math.floor(100000 + Math.random() * 900000);
+
+            document.getElementById('order-number').textContent  = orderNum;
+            document.getElementById('confirm-delivery').textContent = deliveryLabels[deliveryMethod];
+            document.getElementById('confirm-payment').textContent  = paymentLabels[paymentMethod];
+            document.getElementById('confirm-eta').textContent      = deliveryETAs[deliveryMethod];
+            document.getElementById('confirm-total').textContent     = fmt(getTotal());
+            document.getElementById('confirm-email-line').textContent = `A confirmation has been sent to ${email}.`;
+
+            // Confirmation items
+            document.getElementById('confirm-items').innerHTML = cart.map(item => `
+                <div class="flex items-center gap-3 py-2">
+                    <img src="${item.image}" alt="${item.name}" class="w-12 h-12 rounded-lg object-cover">
+                    <div class="flex-1 min-w-0">
+                        <p class="font-semibold text-gray-900 text-sm truncate">${item.name}</p>
+                        <p class="text-xs text-gray-400">${item.vendor} · Qty ${item.quantity}</p>
+                    </div>
+                    <span class="font-bold text-gray-900 text-sm flex-shrink-0">${fmt(item.price * item.quantity)}</span>
+                </div>`).join('');
+
+            goToStep(3);
+            clearCart(); // wipe cart after successful order
+        }
+
+        // ─── INIT ─────────────────────────────────────────────────────────────────
+        renderCart();
+
+        // ── BINGMART ANIMATION ENGINE (checkout) ──────────────────────────
+
+        // Page load fade
+        window.addEventListener('load', () => document.body.classList.add('loaded'));
+
+        // Scroll progress + nav shadow
+        const _sp = document.getElementById('scroll-progress');
+        window.addEventListener('scroll', () => {
+            if (_sp) _sp.style.width = (window.scrollY / (document.body.scrollHeight - innerHeight) * 100) + '%';
+            document.querySelector('nav')?.classList.toggle('scrolled', window.scrollY > 10);
+        }, { passive: true });
+
+        // Ripple
+        function addRipple(e) {
+            const btn=e.currentTarget, d=Math.max(btn.clientWidth,btn.clientHeight), r=d/2,
+                  rect=btn.getBoundingClientRect(), c=document.createElement('span');
+            c.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-rect.left-r}px;top:${e.clientY-rect.top-r}px`;
+            c.classList.add('ripple'); btn.querySelector('.ripple')?.remove(); btn.appendChild(c);
+        }
+        function initRipples() {
+            document.querySelectorAll('.ripple-btn').forEach(b => { b.removeEventListener('click',addRipple); b.addEventListener('click',addRipple); });
+        }
+
+        // Animate cart item rows in
+        function animateCartItems() {
+            document.querySelectorAll('#cart-list > div').forEach((row, i) => {
+                row.classList.add('item-row');
+                row.style.animationDelay = (i * 0.08) + 's';
+            });
+        }
+
+        // Total pop on change
+        function popTotal(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.remove('total-pop');
+            void el.offsetWidth;
+            el.classList.add('total-pop');
+        }
+
+        // Summary card flash on change
+        function flashSummary() {
+            const cards = document.querySelectorAll('.sticky');
+            cards.forEach(card => {
+                card.classList.remove('summary-flash');
+                void card.offsetWidth;
+                card.classList.add('summary-flash');
+            });
+            popTotal('s1-total');
+            popTotal('s2-total');
+        }
+
+        // Animate step cards in
+        function animateStepCards(stepNum) {
+            const step = document.getElementById('step-' + stepNum);
+            if (!step) return;
+            step.querySelectorAll('.bg-white.rounded-2xl').forEach((card, i) => {
+                card.classList.add('card-enter', `card-enter-d${Math.min(i+1,4)}`);
+                setTimeout(() => card.classList.remove('card-enter','card-enter-d1','card-enter-d2','card-enter-d3','card-enter-d4'), 800);
+            });
+        }
+
+        // Confetti burst
+        function launchConfetti() {
+            const colors = ['#667eea','#764ba2','#f5576c','#f093fb','#43e97b','#fee140','#4facfe'];
+            for (let i = 0; i < 60; i++) {
+                const piece = document.createElement('div');
+                piece.classList.add('confetti-piece');
+                piece.style.cssText = `
+                    left: ${Math.random() * 100}vw;
+                    top: 0;
+                    background: ${colors[Math.floor(Math.random() * colors.length)]};
+                    animation-delay: ${Math.random() * 0.6}s;
+                    animation-duration: ${0.9 + Math.random() * 0.8}s;
+                    width: ${6 + Math.random() * 8}px;
+                    height: ${6 + Math.random() * 8}px;
+                    border-radius: ${Math.random() > 0.5 ? '50%' : '2px'};
+                `;
+                document.body.appendChild(piece);
+                setTimeout(() => piece.remove(), 2000);
+            }
+        }
+
+        // Input error shake helper
+        function shakeInput(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.remove('input-error');
+            void el.offsetWidth;
+            el.classList.add('input-error');
+            setTimeout(() => el.classList.remove('input-error'), 500);
+        }
+
+        // Patch renderCart to animate rows
+        const _origRenderCart = renderCart;
+        window.renderCart = function() {
+            _origRenderCart();
+            animateCartItems();
+            initRipples();
+        };
+
+        // Patch removeItem to animate before removing
+        const _origRemoveItem = removeItem;
+        window.removeItem = function(id) {
+            const rows = document.querySelectorAll('#cart-list > div');
+            // Find item by checking if onclick contains the id
+            rows.forEach(row => {
+                const btn = row.querySelector(`button[onclick="removeItem(${id})"]`);
+                if (btn) {
+                    row.classList.add('item-removing');
+                    setTimeout(() => _origRemoveItem(id), 380);
+                }
+            });
+            if (!document.querySelector(`button[onclick="removeItem(${id})"]`)) {
+                _origRemoveItem(id);
+            }
+        };
+
+        // Patch updateSummary to flash
+        const _origUpdateSummary = updateSummary;
+        window.updateSummary = function() {
+            _origUpdateSummary();
+            flashSummary();
+        };
+
+        // Patch applyPromo for promo success animation
+        const _origApplyPromo = applyPromo;
+        window.applyPromo = function() {
+            _origApplyPromo();
+            const msg = document.getElementById('promo-msg');
+            if (msg && !msg.classList.contains('hidden')) {
+                msg.classList.add('promo-success');
+            }
+        };
+
+        // Patch goToStep to animate cards + confetti on step 3
+        const _origGoToStep = goToStep;
+        window.goToStep = function(n) {
+            _origGoToStep(n);
+            setTimeout(() => animateStepCards(n), 50);
+            if (n === 3) {
+                setTimeout(launchConfetti, 300);
+                // Add confirm animation classes
+                document.querySelector('#step-3 h1')?.classList.add('confirm-header');
+                document.querySelector('#step-3 .bg-white.rounded-3xl')?.classList.add('confirm-card');
+                document.querySelector('#step-3 .bg-gradient-to-r')?.classList.add('confirm-next');
+                document.querySelector('#step-3 .flex.flex-col.sm\:flex-row')?.classList.add('confirm-btns');
+            }
+        };
+
+        // Patch placeOrder to shake invalid inputs
+        const _origPlaceOrder = placeOrder;
+        window.placeOrder = function() {
+            // Pre-validate and shake errors
+            ['fname','lname','email','phone'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el && !el.value.trim()) shakeInput(id);
+            });
+            _origPlaceOrder();
+        };
+
+        // Add trust badge hover class
+        document.querySelectorAll('.grid.grid-cols-3 > div').forEach(el => el.classList.add('trust-badge'));
+
+        // Add shimmer + ripple to main buttons
+        document.querySelectorAll('.gradient-bg.text-white, button.gradient-bg').forEach(btn => {
+            if (!btn.classList.contains('step-circle') && !btn.classList.contains('radio-dot')) {
+                btn.classList.add('btn-shimmer', 'ripple-btn');
+            }
+        });
+
+        // Initial setup
+        document.addEventListener('DOMContentLoaded', () => {
+            animateStepCards(1);
+            initRipples();
+        });
+        setTimeout(() => { animateStepCards(1); initRipples(); }, 100);
+
+    </script>
+</body>
+</html>

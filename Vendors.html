@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Our Vendors - BingMart</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Poppins', sans-serif; }
+        .gradient-text {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .gradient-bg  { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .gradient-card   { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+        .gradient-card-2 { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+        .gradient-card-3 { background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); }
+        .gradient-card-4 { background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); }
+        .gradient-card-5 { background: linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%); }
+        .gradient-card-6 { background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%); }
+        .cart-sidebar { transform: translateX(100%); transition: transform 0.3s ease-in-out; }
+        .cart-sidebar.open { transform: translateX(0); }
+
+        /* ═══════════ ANIMATION SYSTEM ═══════════ */
+        #page-loader {
+            position:fixed;inset:0;z-index:9999;
+            background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);
+            display:flex;align-items:center;justify-content:center;
+            transition:opacity 0.6s ease,visibility 0.6s ease;
+        }
+        #page-loader.loaded{opacity:0;visibility:hidden;pointer-events:none;}
+        .loader-bag{display:flex;flex-direction:column;align-items:center;gap:14px;}
+        .loader-icon-wrap{width:68px;height:68px;background:rgba(255,255,255,0.15);border-radius:18px;display:flex;align-items:center;justify-content:center;animation:lbounce 0.8s ease-in-out infinite alternate;}
+        @keyframes lbounce{from{transform:translateY(0) scale(1);}to{transform:translateY(-8px) scale(1.06);}}
+        .loader-ring{width:38px;height:38px;border-radius:50%;border:3px solid rgba(255,255,255,0.3);border-top-color:white;animation:spin 0.75s linear infinite;}
+        @keyframes spin{to{transform:rotate(360deg);}}
+        #scroll-progress{position:fixed;top:0;left:0;z-index:9998;height:3px;width:0%;background:linear-gradient(90deg,#667eea,#f5576c,#764ba2);transition:width 0.08s linear;border-radius:0 2px 2px 0;}
+        nav{animation:navSlide 0.7s cubic-bezier(0.34,1.56,0.64,1) both;}
+        @keyframes navSlide{from{transform:translateY(-100%);opacity:0;}to{transform:translateY(0);opacity:1;}}
+        .reveal{opacity:0;transform:translateY(36px);transition:opacity 0.7s ease,transform 0.7s cubic-bezier(0.22,1,0.36,1);}
+        .reveal.visible{opacity:1;transform:none;}
+        .reveal-scale{opacity:0;transform:scale(0.88);transition:opacity 0.6s ease,transform 0.6s cubic-bezier(0.34,1.56,0.64,1);}
+        .reveal-scale.visible{opacity:1;transform:none;}
+        .d1{transition-delay:0.08s!important;}.d2{transition-delay:0.16s!important;}.d3{transition-delay:0.24s!important;}
+        .d4{transition-delay:0.32s!important;}.d5{transition-delay:0.4s!important;}.d6{transition-delay:0.48s!important;}
+        .h-underline{position:relative;display:inline-block;}
+        .h-underline::after{content:'';position:absolute;bottom:-5px;left:0;width:0;height:3px;background:linear-gradient(90deg,#667eea,#764ba2);border-radius:2px;transition:width 0.7s cubic-bezier(0.22,1,0.36,1) 0.2s;}
+        .h-underline.visible::after{width:100%;}
+        .vendor-card-anim{transition:transform 0.35s cubic-bezier(0.34,1.56,0.64,1),box-shadow 0.35s ease!important;}
+        .vendor-card-anim:hover{transform:translateY(-8px) scale(1.01)!important;box-shadow:0 0 0 3px rgba(102,126,234,0.25),0 24px 48px rgba(102,126,234,0.14)!important;}
+        .filter-btn{transition:all 0.2s cubic-bezier(0.34,1.56,0.64,1)!important;}
+        .filter-btn:hover{transform:translateY(-2px)!important;}
+        .filter-btn:active{transform:scale(0.95)!important;}
+        .page-header-anim{animation:fadeUp 0.9s cubic-bezier(0.22,1,0.36,1) 0.3s both;}
+        @keyframes fadeUp{from{opacity:0;transform:translateY(28px);}to{opacity:1;transform:translateY(0);}}
+
+        /* ── BINGMART ANIMATION SYSTEM (vendors) ─────────────────────────── */
+        body { opacity: 0; }
+        body.loaded { opacity: 1; transition: opacity 0.5s ease; }
+        nav { transition: box-shadow 0.3s ease; }
+        nav.scrolled { box-shadow: 0 4px 30px rgba(102,126,234,0.18) !important; }
+
+        .reveal { opacity:0; transform:translateY(32px); transition:opacity 0.7s cubic-bezier(0.22,1,0.36,1),transform 0.7s cubic-bezier(0.22,1,0.36,1); }
+        .reveal.visible { opacity:1; transform:translateY(0); }
+        .reveal-scale { opacity:0; transform:translateY(20px) scale(0.95); transition:opacity 0.6s cubic-bezier(0.22,1,0.36,1),transform 0.6s cubic-bezier(0.22,1,0.36,1); }
+        .reveal-scale.visible { opacity:1; transform:translateY(0) scale(1); }
+        .reveal-d1{transition-delay:.08s} .reveal-d2{transition-delay:.16s} .reveal-d3{transition-delay:.24s}
+        .reveal-d4{transition-delay:.32s} .reveal-d5{transition-delay:.40s} .reveal-d6{transition-delay:.48s}
+
+        #scroll-progress { position:fixed;top:0;left:0;z-index:200;height:3px;width:0%;background:linear-gradient(90deg,#667eea,#f5576c,#764ba2);transition:width 0.1s linear;pointer-events:none; }
+
+        nav a.nav-link { position:relative; }
+        nav a.nav-link::after { content:'';position:absolute;left:0;bottom:-2px;width:0;height:2px;background:linear-gradient(135deg,#667eea,#764ba2);transition:width 0.3s ease; }
+        nav a.nav-link:hover::after { width:100%; }
+
+        .btn-shimmer { position:relative; overflow:hidden; }
+        .btn-shimmer::after { content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,0.28) 50%,transparent 60%);transform:translateX(-100%);transition:transform 0.55s ease; }
+        .btn-shimmer:hover::after { transform:translateX(100%); }
+
+        .ripple-btn { position:relative; overflow:hidden; }
+        .ripple-btn .ripple { position:absolute;border-radius:50%;background:rgba(255,255,255,0.32);transform:scale(0);animation:rippleAnim 0.6s linear;pointer-events:none; }
+        @keyframes rippleAnim { to { transform:scale(4);opacity:0; } }
+
+        /* Vendor card hover: lift + glow */
+        .vendor-card-anim {
+            transition: transform 0.35s cubic-bezier(0.22,1,0.36,1), box-shadow 0.35s ease !important;
+        }
+        .vendor-card-anim:hover {
+            transform: translateY(-10px) scale(1.015) !important;
+            box-shadow: 0 28px 56px rgba(102,126,234,0.2) !important;
+        }
+        /* Vendor card gradient header shimmer */
+        .vendor-card-anim .h-32 { position:relative; overflow:hidden; }
+        .vendor-card-anim .h-32::after {
+            content:''; position:absolute; inset:0;
+            background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,0.15) 50%, transparent 70%);
+            transform: translateX(-100%);
+            transition: transform 0.6s ease;
+        }
+        .vendor-card-anim:hover .h-32::after { transform: translateX(100%); }
+
+        /* Avatar pop on hover */
+        .vendor-card-anim:hover .vendor-avatar { transform: scale(1.08); box-shadow: 0 8px 24px rgba(0,0,0,0.18); }
+        .vendor-avatar { transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.3s ease; }
+
+        /* Visit store button fill */
+        .visit-btn {
+            position: relative; overflow: hidden;
+            transition: color 0.3s ease, background 0.3s ease !important;
+        }
+        .visit-btn::before {
+            content:''; position:absolute; inset:0;
+            background: linear-gradient(135deg,#667eea,#764ba2);
+            transform: scaleX(0); transform-origin: left;
+            transition: transform 0.35s cubic-bezier(0.22,1,0.36,1);
+            border-radius: inherit;
+        }
+        .visit-btn:hover::before { transform: scaleX(1); }
+        .visit-btn:hover { color: white !important; }
+        .visit-btn span { position: relative; z-index:1; }
+
+        /* Filter button active pulse */
+        .filter-btn.active { animation: filterPop 0.3s cubic-bezier(0.34,1.56,0.64,1); }
+        @keyframes filterPop { 0%{transform:scale(0.92)} 60%{transform:scale(1.06)} 100%{transform:scale(1)} }
+
+        /* Search input focus glow */
+        #search-input { transition: border-color 0.2s ease, box-shadow 0.3s ease; }
+        #search-input:focus { box-shadow: 0 0 0 4px rgba(102,126,234,0.15); }
+
+        /* Header reveal */
+        .page-header h1 { opacity:0; transform:translateY(30px); animation: wordUp 0.8s cubic-bezier(0.22,1,0.36,1) 0.15s forwards; }
+        .page-header p  { opacity:0; transform:translateY(20px); animation: wordUp 0.7s cubic-bezier(0.22,1,0.36,1) 0.3s forwards;  }
+        .page-header span { opacity:0; transform:translateY(15px); animation: wordUp 0.6s cubic-bezier(0.22,1,0.36,1) 0.05s forwards; }
+        @keyframes wordUp { to { opacity:1; transform:translateY(0); } }
+
+        footer a { transition:color 0.2s ease,transform 0.2s ease; display:inline-block; }
+        footer a:hover { transform:translateX(4px); }
+
+        #toast { transition: transform 0.45s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s ease !important; }
+        .cart-sidebar { transition: transform 0.35s cubic-bezier(0.22,1,0.36,1) !important; }
+
+        /* Sales badge count-up glow */
+        @keyframes saleGlow { 0%,100%{color:#16a34a} 50%{color:#22c55e;text-shadow:0 0 8px rgba(34,197,94,0.5)} }
+        .sales-badge { animation: saleGlow 2.5s ease-in-out infinite; }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div id="scroll-progress"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed w-full z-50 bg-white/90 backdrop-blur-md shadow-lg border-b border-purple-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-20 items-center">
+                <a href="index.html" class="flex items-center gap-2">
+                    <div class="w-10 h-10 gradient-bg rounded-xl flex items-center justify-center text-white font-bold text-xl">
+                        <i data-lucide="shopping-bag"></i>
+                    </div>
+                    <span class="text-2xl font-bold gradient-text">BingMart</span>
+                </a>
+
+                <!-- Desktop Menu -->
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="index.html" class="nav-link text-gray-700 hover:text-purple-600 font-medium transition">Home</a>
+                    <a href="vendors.html" class="text-purple-600 font-bold border-b-2 border-purple-600 pb-1">Vendors</a>
+                    <a href="marketplace.html" class="nav-link text-gray-700 hover:text-purple-600 font-medium transition">Marketplace</a>
+                    <a href="categories.html" class="nav-link text-gray-700 hover:text-purple-600 font-medium transition">Categories</a>
+                    <button onclick="toggleCart()" class="relative p-2 text-gray-700 hover:text-purple-600 transition">
+                        <i data-lucide="shopping-cart" class="w-6 h-6"></i>
+                        <span id="cart-badge" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-bold">0</span>
+                    </button>
+                    <button class="ripple-btn btn-shimmer gradient-bg text-white px-6 py-2.5 rounded-full font-semibold hover:shadow-lg transition">
+                        Sell on Campus
+                    </button>
+                </div>
+
+                <!-- Mobile Menu Button -->
+                <div class="md:hidden flex items-center gap-4">
+                    <button onclick="toggleCart()" class="relative p-2 text-gray-700">
+                        <i data-lucide="shopping-cart" class="w-6 h-6"></i>
+                        <span id="cart-badge-mobile" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-bold">0</span>
+                    </button>
+                    <button onclick="toggleMobileMenu()" class="text-gray-700">
+                        <i data-lucide="menu" class="w-6 h-6"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-t border-gray-100">
+            <div class="px-4 pt-2 pb-6 space-y-2">
+                <a href="index.html" class="block px-3 py-2 text-gray-700 hover:bg-purple-50 rounded-lg font-medium">Home</a>
+                <a href="vendors.html" class="block px-3 py-2 bg-purple-50 text-purple-700 rounded-lg font-bold">Vendors</a>
+                <a href="marketplace.html" class="block px-3 py-2 text-gray-700 hover:bg-purple-50 rounded-lg font-medium">Marketplace</a>
+                <a href="categories.html" class="block px-3 py-2 text-gray-700 hover:bg-purple-50 rounded-lg font-medium">Categories</a>
+                <button class="w-full mt-4 gradient-bg text-white px-6 py-3 rounded-full font-semibold">Sell on Campus</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Header -->
+    <section class="pt-32 pb-12 px-4 bg-gradient-to-b from-purple-50 to-white">
+        <div class="page-header max-w-7xl mx-auto text-center">
+            <span class="text-purple-600 font-semibold text-sm uppercase tracking-wider">Community</span>
+            <h1 class="text-4xl md:text-5xl font-extrabold text-gray-900 mt-2 mb-4">Meet Our <span class="gradient-text">Vendors</span></h1>
+            <p class="text-gray-600 max-w-2xl mx-auto text-lg">Talented student entrepreneurs building the future. Support your campus community by exploring their stores.</p>
+        </div>
+    </section>
+
+    <!-- Filters -->
+    <section class="pb-8 px-4 bg-white sticky top-20 z-30 border-b border-gray-100 shadow-sm">
+        <div class="max-w-7xl mx-auto">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4 pt-4">
+                <!-- Category Filter Buttons (built from CATEGORIES) -->
+                <div id="filter-buttons" class="flex flex-wrap justify-center gap-2"></div>
+                <!-- Search -->
+                <div class="relative w-full md:w-64">
+                    <input type="text" id="search-input" placeholder="Search vendors..."
+                        class="w-full pl-10 pr-4 py-2 rounded-full border border-gray-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none transition text-sm"
+                        onkeyup="searchVendors()">
+                    <i data-lucide="search" class="absolute left-3 top-2.5 text-gray-400 w-4 h-4"></i>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Vendors Grid -->
+    <section class="py-12 px-4">
+        <div class="max-w-7xl mx-auto">
+            <div id="vendors-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-8"></div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white py-12 px-4">
+        <div class="max-w-7xl mx-auto grid md:grid-cols-4 gap-8">
+            <div class="col-span-2">
+                <div class="flex items-center gap-2 mb-4">
+                    <div class="w-10 h-10 bg-white rounded-xl flex items-center justify-center text-purple-600 font-bold text-xl">
+                        <i data-lucide="shopping-bag"></i>
+                    </div>
+                    <span class="text-2xl font-bold">BingMart</span>
+                </div>
+                <p class="text-gray-400 mb-4 max-w-md">Empowering student entrepreneurs by providing a platform to showcase and sell their products and services within the university community.</p>
+                <div class="flex gap-4">
+                    <a href="#" class="w-10 h-10 bg-gray-800 rounded-full flex items-center justify-center hover:bg-purple-600 transition"><i data-lucide="instagram" class="w-5 h-5"></i></a>
+                    <a href="#" class="w-10 h-10 bg-gray-800 rounded-full flex items-center justify-center hover:bg-purple-600 transition"><i data-lucide="twitter" class="w-5 h-5"></i></a>
+                    <a href="#" class="w-10 h-10 bg-gray-800 rounded-full flex items-center justify-center hover:bg-purple-600 transition"><i data-lucide="facebook" class="w-5 h-5"></i></a>
+                </div>
+            </div>
+            <div>
+                <h4 class="font-bold mb-4">Quick Links</h4>
+                <ul class="space-y-2 text-gray-400">
+                    <li><a href="index.html" class="hover:text-white transition">Home</a></li>
+                    <li><a href="vendors.html" class="hover:text-white transition">Vendors</a></li>
+                    <li><a href="marketplace.html" class="hover:text-white transition">Marketplace</a></li>
+                    <li><a href="categories.html" class="hover:text-white transition">Categories</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="font-bold mb-4">Contact</h4>
+                <ul class="space-y-2 text-gray-400">
+                    <li class="flex items-center gap-2"><i data-lucide="mail" class="w-4 h-4"></i> support@bingmart.edu</li>
+                    <li class="flex items-center gap-2"><i data-lucide="phone" class="w-4 h-4"></i> +2349036750715</li>
+                </ul>
+            </div>
+        </div>
+        <div class="max-w-7xl mx-auto mt-12 pt-8 border-t border-gray-800 text-center text-gray-500 text-sm">
+            © 2026 BingMart. Made for students, by students.
+        </div>
+    </footer>
+
+    <!-- Cart Sidebar -->
+    <div id="cart-overlay" onclick="toggleCart()" class="fixed inset-0 bg-black/50 z-50 hidden opacity-0 transition-opacity duration-300"></div>
+    <div id="cart-sidebar" class="fixed top-0 right-0 h-full w-full md:w-96 bg-white z-50 cart-sidebar shadow-2xl flex flex-col">
+        <div class="p-6 border-b border-gray-100 flex justify-between items-center bg-gradient-to-r from-purple-50 to-pink-50">
+            <h2 class="text-2xl font-bold text-gray-900 flex items-center gap-2">
+                <i data-lucide="shopping-bag" class="text-purple-600"></i> Your Cart
+            </h2>
+            <button onclick="toggleCart()" class="p-2 hover:bg-white rounded-full transition">
+                <i data-lucide="x" class="w-6 h-6 text-gray-600"></i>
+            </button>
+        </div>
+        <div id="cart-items" class="flex-1 overflow-y-auto p-6 space-y-4">
+            <div class="text-center text-gray-500 mt-12">
+                <i data-lucide="shopping-cart" class="w-16 h-16 mx-auto mb-4 text-gray-300"></i>
+                <p>Your cart is empty</p>
+                <a href="marketplace.html" class="mt-4 text-purple-600 font-semibold hover:underline block">Start Shopping</a>
+            </div>
+        </div>
+        <div class="p-6 border-t border-gray-100 bg-gray-50">
+            <div class="flex justify-between text-xl font-bold text-gray-900 mb-4">
+                <span>Total</span><span id="cart-total">₦0</span>
+            </div>
+            <button onclick="checkout()" class="w-full gradient-bg text-white py-4 rounded-xl font-bold text-lg hover:shadow-xl transition transform hover:scale-[1.02]">Checkout</button>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-6 right-6 transform translate-y-20 opacity-0 transition-all duration-300 z-50">
+        <div class="bg-gray-900 text-white px-6 py-4 rounded-xl shadow-xl flex items-center gap-3">
+            <div class="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center">
+                <i data-lucide="check" class="w-5 h-5"></i>
+            </div>
+            <p class="font-semibold" id="toast-message">Action completed!</p>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // ─── SINGLE SOURCE OF TRUTH ───────────────────────────────────────────────
+        const CATEGORIES = [
+            { slug: 'all',          label: 'All Vendors',    emoji: '' },
+            { slug: 'food',         label: 'Food',           emoji: '🍔' },
+            { slug: 'beauty',       label: 'Beauty & Care',  emoji: '✂️' },
+            { slug: 'accessories',  label: 'Accessories',    emoji: '💎' },
+            { slug: 'fashion',      label: 'Fashion',        emoji: '👗' },
+            { slug: 'photography',  label: 'Photography',    emoji: '📷' },
+            { slug: 'services',     label: 'Services',       emoji: '🛠️' },
+        ];
+
+        // ─── VENDOR DATA ──────────────────────────────────────────────────────────
+        const vendors = [
+            { id: 1, name: "Ella's Empire",       category: "food",        owner: "Ella Chukwu",    course: "Food Science",   year: "Year 3", image: "http://static.photos/people/200x200/11", rating: 4.9, location: "Hostel Block C",       description: "Homemade cakes, velvet rolls and sweet treats made with love.", gradient: "gradient-card",   sales: 230 },
+            { id: 2, name: "Blings by Rae",       category: "accessories", owner: "Rachel Eze",     course: "Engineering",    year: "Year 4", image: "http://static.photos/people/200x200/22", rating: 4.8, location: "Tech Hub",              description: "Handcrafted jewellery, VCA-inspired bracelets and custom pieces.", gradient: "gradient-card-2", sales: 145 },
+            { id: 3, name: "Havah's Atelier",     category: "fashion",     owner: "Favour Adeyemi", course: "Design",         year: "Year 2", image: "http://static.photos/people/200x200/33", rating: 5.0, location: "Arts Block",            description: "Bags for every look — from tote to mini Kelly.", gradient: "gradient-card-3", sales: 89  },
+            { id: 4, name: "Photogenic Artistry", category: "photography", owner: "Temi Bello",     course: "Mass Comm",      year: "Year 3", image: "http://static.photos/people/200x200/44", rating: 4.9, location: "Studio 4B",            description: "Preserving memories and portraying feelings through the lens.", gradient: "gradient-card-4", sales: 56  },
+            { id: 5, name: "Estrella Hairs",      category: "beauty",      owner: "Stella Okonkwo", course: "Biology",        year: "Year 2", image: "http://static.photos/people/200x200/55", rating: 4.7, location: "Girls Hostel B",       description: "Wigs, braids, lashes and full glam services at campus prices.", gradient: "gradient-card-5", sales: 312 },
+            { id: 6, name: "Topper's Notes",      category: "services",    owner: "Emeka Obi",      course: "Mathematics",    year: "Year 4", image: "http://static.photos/people/200x200/66", rating: 4.9, location: "Library",               description: "Curated study notes, past-paper solutions and tutoring.", gradient: "gradient-card-6", sales: 450 },
+            { id: 7, name: "Print Studio",        category: "fashion",     owner: "Sneha Verma",    course: "Mass Comm",      year: "Year 3", image: "http://static.photos/people/200x200/77", rating: 4.5, location: "Media Center",          description: "Custom t-shirt printing, poster design and club merch.", gradient: "gradient-card",   sales: 178 },
+            { id: 8, name: "Green Bites",         category: "food",        owner: "Anita Rao",      course: "Biology",        year: "Year 2", image: "http://static.photos/people/200x200/88", rating: 4.6, location: "Cafeteria Extension",   description: "Healthy salads, smoothie bowls and vegan snacks.", gradient: "gradient-card-2", sales: 205 },
+            { id: 9, name: "Code Tutors",         category: "services",    owner: "David Lee",      course: "Computer Sci",   year: "Year 4", image: "http://static.photos/people/200x200/99", rating: 4.9, location: "Online / Lab 3",       description: "One-on-one coding mentorship, debugging and interview prep.", gradient: "gradient-card-3", sales: 95  },
+        ];
+
+        let currentCategory = 'all';
+
+        // ─── BUILD FILTER BUTTONS ─────────────────────────────────────────────────
+        function buildFilters() {
+            const container = document.getElementById('filter-buttons');
+            container.innerHTML = CATEGORIES.map(cat => `
+                <button data-slug="${cat.slug}" onclick="filterVendors('${cat.slug}', event)"
+                    class="filter-btn ${cat.slug === 'all' ? 'gradient-bg text-white' : 'bg-gray-100 text-gray-700'} px-5 py-2 rounded-full text-sm font-semibold transition">
+                    ${cat.emoji ? cat.emoji + ' ' : ''}${cat.label}
+                </button>`).join('');
+            lucide.createIcons();
+        }
+
+        // ─── RENDER VENDORS ───────────────────────────────────────────────────────
+        function renderVendors(list = vendors) {
+            const grid = document.getElementById('vendors-grid');
+            if (list.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full text-center py-20">
+                        <i data-lucide="search-x" class="w-16 h-16 mx-auto text-gray-300 mb-4"></i>
+                        <p class="text-gray-500 text-lg">No vendors found.</p>
+                    </div>`;
+                lucide.createIcons(); return;
+            }
+
+            // Get label for a slug
+            const getLabel = slug => {
+                const cat = CATEGORIES.find(c => c.slug === slug);
+                return cat ? cat.label : slug;
+            };
+
+            grid.innerHTML = list.map(vendor => `
+                <div class="bg-white rounded-3xl overflow-hidden shadow-lg hover:shadow-2xl transition transform hover:scale-[1.02] duration-300">
+                    <div class="h-32 ${vendor.gradient} relative">
+                        <div class="absolute -bottom-10 left-6">
+                            <img src="${vendor.image}" class="w-20 h-20 rounded-full border-4 border-white shadow-md object-cover" alt="${vendor.name}">
+                        </div>
+                        <div class="absolute top-4 right-4 bg-white/90 backdrop-blur px-3 py-1 rounded-full text-xs font-bold text-gray-800 flex items-center gap-1">
+                            <i data-lucide="star" class="w-3 h-3 text-yellow-500 fill-current"></i> ${vendor.rating}
+                        </div>
+                    </div>
+                    <div class="pt-12 pb-6 px-6">
+                        <div class="flex justify-between items-start mb-2">
+                            <div>
+                                <h3 class="font-bold text-xl text-gray-900">${vendor.name}</h3>
+                                <p class="text-sm text-gray-500">${vendor.course} • ${vendor.year}</p>
+                            </div>
+                            <span class="bg-gray-100 text-gray-700 text-xs font-bold px-3 py-1 rounded-full">${getLabel(vendor.category)}</span>
+                        </div>
+                        <p class="text-gray-600 text-sm mb-4 mt-3">${vendor.description}</p>
+                        <div class="flex items-center justify-between border-t pt-4 mt-2">
+                            <div class="flex items-center gap-2 text-sm text-gray-500">
+                                <i data-lucide="map-pin" class="w-4 h-4"></i> ${vendor.location}
+                            </div>
+                            <div class="flex items-center gap-1 text-sm font-semibold text-green-600">
+                                <i data-lucide="shopping-bag" class="w-4 h-4"></i> ${vendor.sales} Sales
+                            </div>
+                        </div>
+                        <button onclick="visitStore('${vendor.name}')" class="w-full mt-4 bg-gray-100 text-gray-800 py-2.5 rounded-xl font-semibold hover:bg-purple-600 hover:text-white transition">
+                            Visit Store
+                        </button>
+                    </div>
+                </div>`).join('');
+            lucide.createIcons();
+        }
+
+        // ─── FILTER ───────────────────────────────────────────────────────────────
+        function filterVendors(slug, event) {
+            currentCategory = slug;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.dataset.slug === slug) {
+                    btn.classList.add('gradient-bg', 'text-white');
+                    btn.classList.remove('bg-gray-100', 'text-gray-700');
+                } else {
+                    btn.classList.remove('gradient-bg', 'text-white');
+                    btn.classList.add('bg-gray-100', 'text-gray-700');
+                }
+            });
+            applyFilters();
+        }
+
+        function applyFilters() {
+            let filtered = vendors;
+            if (currentCategory !== 'all') filtered = vendors.filter(v => v.category === currentCategory);
+            const term = document.getElementById('search-input').value.toLowerCase();
+            if (term) filtered = filtered.filter(v =>
+                v.name.toLowerCase().includes(term) ||
+                v.description.toLowerCase().includes(term) ||
+                v.owner.toLowerCase().includes(term)
+            );
+            renderVendors(filtered);
+        }
+
+        function searchVendors() { applyFilters(); }
+        function visitStore(name) { showToast(`Opening ${name}'s store...`); }
+
+        function toggleCart() {
+            document.getElementById('cart-sidebar').classList.toggle('open');
+            document.getElementById('cart-overlay').classList.toggle('hidden');
+        }
+        function toggleMobileMenu() { document.getElementById('mobile-menu').classList.toggle('hidden'); }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 3000);
+        }
+
+        function checkout() { window.location.href = 'checkout.html'; }
+
+
+        // ── localStorage cart restore (badge only) ───────────────────────────
+        function loadCart() {
+            try { const s = localStorage.getItem('bingmart_cart'); return s ? JSON.parse(s) : []; } catch(e) { return []; }
+        }
+        function restoreCartBadge() {
+            const cart = loadCart();
+            const total = cart.reduce((s,i) => s + i.quantity, 0);
+            const b1 = document.getElementById('cart-badge');
+            const b2 = document.getElementById('cart-badge-mobile');
+            if (b1) b1.textContent = total;
+            if (b2) b2.textContent = total;
+        }
+        buildFilters();
+        renderVendors();
+        restoreCartBadge();
+
+        // ── BINGMART ANIMATION ENGINE (vendors) ───────────────────────────
+
+        window.addEventListener('load', () => document.body.classList.add('loaded'));
+
+        const _sp = document.getElementById('scroll-progress');
+        window.addEventListener('scroll', () => {
+            if (_sp) _sp.style.width = (window.scrollY / (document.body.scrollHeight - innerHeight) * 100) + '%';
+            document.querySelector('nav')?.classList.toggle('scrolled', window.scrollY > 20);
+        }, { passive: true });
+
+        const _ro = new IntersectionObserver(entries => {
+            entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); _ro.unobserve(e.target); } });
+        }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+        function observeAll() { document.querySelectorAll('.reveal,.reveal-scale').forEach(el => _ro.observe(el)); }
+
+        function addRipple(e) {
+            const btn=e.currentTarget, d=Math.max(btn.clientWidth,btn.clientHeight), r=d/2,
+                  rect=btn.getBoundingClientRect(), c=document.createElement('span');
+            c.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-rect.left-r}px;top:${e.clientY-rect.top-r}px`;
+            c.classList.add('ripple'); btn.querySelector('.ripple')?.remove(); btn.appendChild(c);
+        }
+        function initRipples() { document.querySelectorAll('.ripple-btn').forEach(b => { b.removeEventListener('click',addRipple); b.addEventListener('click',addRipple); }); }
+
+        // Stagger vendor cards as they render
+        function staggerVendorCards() {
+            document.querySelectorAll('#vendors-grid > div').forEach((card, i) => {
+                card.classList.add('reveal-scale');
+                card.style.transitionDelay = (i * 0.07) + 's';
+                setTimeout(() => _ro.observe(card), 10);
+            });
+        }
+
+        // Patch renderVendors to add animation classes
+        const _origRender = renderVendors;
+        window.renderVendors = function(list) {
+            _origRender(list);
+            // Add animation classes to dynamically rendered cards
+            document.querySelectorAll('#vendors-grid > div').forEach((card, i) => {
+                card.classList.add('vendor-card-anim', 'reveal-scale');
+                card.style.transitionDelay = (i * 0.07) + 's';
+                // Wrap avatar
+                const avatar = card.querySelector('img.rounded-full');
+                if (avatar) avatar.classList.add('vendor-avatar');
+                // Wrap visit button
+                const visitBtn = card.querySelector('button:last-child');
+                if (visitBtn) {
+                    visitBtn.classList.add('visit-btn');
+                    visitBtn.innerHTML = `<span>${visitBtn.textContent}</span>`;
+                }
+                // Sales badge
+                const salesEl = card.querySelector('.text-green-600');
+                if (salesEl) salesEl.classList.add('sales-badge');
+                setTimeout(() => _ro.observe(card), 10);
+            });
+            initRipples();
+        };
+
+        document.addEventListener('DOMContentLoaded', () => { observeAll(); initRipples(); });
+        const _origCI = lucide.createIcons.bind(lucide);
+        lucide.createIcons = function(...a) { _origCI(...a); observeAll(); initRipples(); };
+
+    </script>
+</body>
+</html>
